@@ -7,7 +7,28 @@ on:
     branches: [ master ]
 
 jobs:
-  mutant:
+  # On a pull request, only mutate the subjects whose source changed since the base branch
+  mutant-changed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ruby
+        bundler-cache: true
+    - name: Mutation testing on changed subjects
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: bundle exec mutant run --since "origin/$BASE_REF"
+
+  # Everywhere else, mutate every subject
+  mutant-full:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
